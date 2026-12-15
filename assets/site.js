@@ -79,8 +79,8 @@ const KIND={investor:{t:'<em>Investor</em> inquiry',sub:"Tell us about you and w
 employer:{t:'<em>Book</em> a demo',sub:'Tell us about your team and we\'ll set up a pilot walkthrough.',btn:'Book a demo',sl:'Team size',opts:['1-50','51-200','201-1000','1000+']}};
 function setKind(){const r=wf.role.value,k=KIND[r];const ex=document.getElementById('wlExtra');ex.hidden=!k;
  document.getElementById('wlPlat').closest('form').querySelector('label[for=wlPlat]').hidden=!!k;document.getElementById('wlPlat').hidden=!!k;
- document.getElementById('wlTitle').innerHTML=k?k.t:'<em>Request</em> access';wf.querySelector('p.muted').textContent=k?k.sub:'Invites go out weekly. The web app comes first, then iOS and Android.';
- wf.querySelector('button[type=submit]').textContent=k?k.btn:'Join the waitlist';
+ document.getElementById('wlTitle').innerHTML=k?k.t:'<em>Request</em> access';wf.querySelector('p.muted').textContent=k?k.sub:'Takes 10 seconds. Next, an optional 2-minute survey moves you up 100 spots and locks founding-member pricing.';
+ wf.querySelector('button[type=submit]').textContent=k?k.btn:'Continue';
  if(k){document.getElementById('wlSizeL').textContent=k.sl;document.getElementById('wlSize').innerHTML=k.opts.map(o=>`<option>${o}</option>`).join('')}}
 wf.role.addEventListener('change',setKind);
 let wixTok=null;
