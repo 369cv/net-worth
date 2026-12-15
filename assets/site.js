@@ -156,4 +156,4 @@ if(hero)new IntersectionObserver(([e])=>{past=!e.isIntersecting;set()},{rootMarg
 if(end)new IntersectionObserver(([e])=>{atEnd=e.isIntersecting;set()}).observe(end);})();
 
 // step-2 survey
-{const sc=document.createElement('script');sc.src='assets/survey.js?v=1';sc.defer=true;document.head.appendChild(sc)}
+{const sc=document.createElement('script');sc.src='assets/survey.js?v=2';sc.defer=true;document.head.appendChild(sc)}

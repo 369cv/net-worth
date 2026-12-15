@@ -1,6 +1,6 @@
 /* Net Worth — step-2 "shape the product" survey.
    Runs after a successful waitlist join. One question per screen, branches by segment,
-   prices shown in USD or AED. Answers POST to /api/survey; a copy stays in localStorage.
+   prices shown in USD or AED. Answers save to the Wix CMS collection WaitlistSurvey; a copy stays in localStorage.
    Investor-question map: see docs/WAITLIST_SURVEY.md */
 (function(){
 const AED=3.6725;
@@ -86,11 +86,14 @@ function draw(){const L=list(),q=L[S.i],el=$('#svBox');if(!q)return finish();
  el.querySelector('[data-sv-next]')?.addEventListener('click',()=>{if(q.type==='text')S.a[q.id]=el.querySelector('.sv-text').value.trim();next()});
  el.querySelector('[data-sv-back]')?.addEventListener('click',()=>{S.i--;draw()});
  el.querySelector('[data-sv-skip]').onclick=next}
-function next(){S.i++;persist();draw();send(false)}
-let sending=null;
-function send(done){const body={email:S.email,segment:S.seg,source:S.source,ref:S.ref,currency:cur(),answers:S.a,complete:!!done,seconds:Math.round((Date.now()-S.t0)/1000),page:location.pathname};
- clearTimeout(sending);const go=()=>fetch('/api/survey',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true}).catch(()=>{});
- if(done)return go();sending=setTimeout(go,1500)}
+function next(){S.i++;persist();draw()}
+/* Saves one row to the Wix CMS collection "WaitlistSurvey" (visitors can insert, only admins read). */
+let saved=false;
+async function send(done){if(saved||!Object.keys(S.a).length)return;saved=true;
+ const data={email:S.email,segment:S.seg,region:S.a.region||'',currency:cur(),source:S.source||'',complete:!!done,seconds:Math.round((Date.now()-S.t0)/1000),answers:S.a};
+ try{const t=(await (await fetch('https://www.wixapis.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:'93d68ff8-1a94-4b42-a760-c0ea27b7bac5',grantType:'anonymous'})})).json()).access_token;
+  await fetch('https://www.wixapis.com/data/v2/items',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',Authorization:t},body:JSON.stringify({dataCollectionId:'WaitlistSurvey',dataItem:{data}})})}catch(e){}}
+addEventListener('pagehide',()=>send(false));
 function finish(){send(true);persist();const el=$('#svBox');
  el.innerHTML=`<div class="sv-end"><span class="spark"><svg class="ic"><use href="#i-spark"/></svg></span><h3>Thank you. You moved up the list.</h3>
  <p class="muted">Your answers go straight into what we build first. Founding-member pricing is reserved for ${esc(S.email)}.</p>

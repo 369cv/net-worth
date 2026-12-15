@@ -25,9 +25,6 @@
     },
     "api/waitlist.js": {
       "includeFiles": "db/schema.sql"
-    },
-    "api/survey.js": {
-      "includeFiles": "db/schema.sql"
     }
   }
 }

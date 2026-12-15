@@ -6,13 +6,10 @@ Two-step intake. Step 1 is the waitlist form (email, name, segment). Step 2 is a
 
 | Piece | File | What it does |
 |---|---|---|
-| Survey UI | `assets/survey.js` | Questions, branching, AED pricing, autosave, POST to `/api/survey` |
+| Survey UI | `assets/survey.js` | Questions, branching, AED pricing; saves one row to Wix CMS `WaitlistSurvey` |
 | Waitlist hook | `assets/site.js` | Starts the survey after signup; sends the true segment to `/api/waitlist` |
 | Styles | `assets/site.css` (`.sv*`) | Survey layout, 44px tap targets, reduced motion |
-| API | `api/survey.js` | POST saves answers (upsert by email); GET returns totals or CSV for admins |
-| API | `api/waitlist.js` | Also writes to `nw_waitlist` when a database is attached |
-| Schema | `db/schema.sql` | `nw_waitlist`, `nw_survey` |
-| Dashboard | `survey-results.html` | Key metrics and charts for the investor deck (needs the admin key) |
+| Storage | Wix site "Net Worth — Join" → CMS → Waitlist Survey | Visitors can only insert; only admins can read. Export to CSV from the Wix dashboard |
 
 ## What each question proves to investors
 
@@ -54,11 +51,10 @@ Two-step intake. Step 1 is the waitlist form (email, name, segment). Step 2 is a
 | Would take a founder call | at least 30% | Pool of people for discovery interviews |
 | Median time to complete | 3 minutes or less | Friction check |
 
-## Setup
+## Where the data goes
 
-1. Attach Neon Postgres in Vercel: Storage → Neon (free) → connect it to the `net-worth` project. The tables are created on the first request.
-2. In Vercel, add the env var `SURVEY_ADMIN_KEY` (any random string of 16 or more characters).
-3. Open `/survey-results.html` and enter the key. CSV export: `/api/survey?format=csv&key=…`.
-
-Without a database, responses are logged as `SURVEY_RESPONSE` in the Vercel function logs.
-Prices are stored in USD. AED is shown at a rate of 3.6725, rounded to clean price tiers.
+- Waitlist signups: Wix Forms (unchanged).
+- Survey answers: Wix CMS collection `WaitlistSurvey` on the same site. Fields: email, segment, region, currency, complete, seconds, source, answers.
+- One row per person. A full survey saves when finished; a partly finished one saves when the visitor leaves the page.
+- Prices are stored as the USD tier labels. UAE and Gulf visitors saw the same tiers in AED (rate 3.6725, rounded).
+- No setup needed. View or export the answers in Wix: Dashboard → CMS → Waitlist Survey.
