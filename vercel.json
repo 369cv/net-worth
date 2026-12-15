@@ -22,6 +22,12 @@
   "functions": {
     "api/statements.js": {
       "includeFiles": "db/schema.sql"
+    },
+    "api/waitlist.js": {
+      "includeFiles": "db/schema.sql"
+    },
+    "api/survey.js": {
+      "includeFiles": "db/schema.sql"
     }
   }
 }

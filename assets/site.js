@@ -65,7 +65,7 @@ setInterval(()=>{if(document.activeElement===qi)return;qi.style.opacity=0;setTim
 const wl=document.getElementById('wl'),wf=document.getElementById('wlForm'),wd=document.getElementById('wlDone'),we=document.getElementById('wlErr');
 const qp=new URLSearchParams(location.search);const REF=qp.get('ref')||'';const UTM=Object.fromEntries([...qp].filter(([k])=>k.startsWith('utm_')));
 let ctx={source:'unknown',question:''};
-function openWL(source,role,email,question){ctx={source,question:question||''};wf.hidden=false;wd.hidden=true;we.textContent='';
+function openWL(source,role,email,question){ctx={source,question:question||''};wf.hidden=false;wd.hidden=true;document.querySelector('.sv-cta')?.remove();const sv=document.getElementById('svBox');if(sv)sv.hidden=true;we.textContent='';
   wf.role.value=role||'individual';if(email)wf.email.value=email;setKind();wl.classList.add('open');document.body.classList.add('wl-open');setTimeout(()=>wf.email.focus(),200)}
 function closeWL(){wl.classList.remove('open');document.body.classList.remove('wl-open')}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-waitlist]');if(t){e.preventDefault();openWL(t.dataset.waitlist,t.dataset.role);if(t.dataset.platform)wf.platform.value=t.dataset.platform}
@@ -89,7 +89,7 @@ async function submitWix(d){
   const u0=Object.entries(d.utm||{}).map(([k,v])=>k+'='+v).join('&').slice(0,200);
   if(d.role==='investor'||d.role==='employer'){const s={email:d.email,source:d.source||'unknown'};if(d.name)s.first_name=d.name;if(d.org)s.company=d.org;if(d.size)s[d.role==='investor'?'check_size':'team_size']=d.size;if(d.message)s.message=d.message.slice(0,1000);if(u0)s.utm=u0;
    const r=await fetch('https://www.wixapis.com/form-submission-service/v4/submissions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:await wixToken()},body:JSON.stringify({submission:{formId:WIX.forms[d.role],submissions:s}})});if(!r.ok)throw new Error('wix '+r.status);return}
-  const s={email:d.email,role:d.role,platform:d.platform,source:d.source||'unknown'};
+  const WR={business:'individual',realestate:'individual',wealth:'individual'};const s={email:d.email,role:WR[d.role]||d.role,platform:d.platform,source:d.source||'unknown'};
   if(d.name)s.first_name=d.name;if(d.question)s.question=d.question.slice(0,500);if(d.ref)s.referred_by=d.ref;
   const u=Object.entries(d.utm||{}).map(([k,v])=>k+'='+v).join('&');if(u)s.utm=u.slice(0,200);
   const r=await fetch('https://www.wixapis.com/form-submission-service/v4/submissions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:await wixToken()},body:JSON.stringify({submission:{formId:WIX.forms.waitlist,submissions:s}})});
@@ -99,13 +99,14 @@ async function refCode(e){const b=await crypto.subtle.digest('SHA-256',new TextE
 async function submitWL(data){
   if(data.company)return {code:'x'};
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email))throw new Error('Please enter a valid email.');
-  try{await submitWix(data);return {code:await refCode(data.email)}}catch(e){console.warn('Wix submit failed, trying /api',e)}
+  try{await submitWix(data);fetch('/api/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),keepalive:true}).catch(()=>{});return {code:await refCode(data.email)}}catch(e){console.warn('Wix submit failed, trying /api',e)}
   const r=await fetch('/api/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Something went wrong. Please try again.');return j}
 wf.addEventListener('submit',async e=>{e.preventDefault();we.textContent='';const b=wf.querySelector('button[type=submit]');b.disabled=true;b.textContent='Joining…';
   try{const j=await submitWL({email:wf.email.value,name:wf.name.value,role:wf.role.value,platform:wf.platform.value,company:wf.company.value,source:ctx.source,question:ctx.question,org:wf.org.value,size:wf.size.value,message:wf.message.value,ref:REF,utm:UTM,page:location.pathname});
     document.getElementById('wlRef').value=location.origin+'/?ref='+j.code;wf.hidden=true;wd.hidden=false;
     window.va&&window.va('event',{name:'waitlist_join',data:{source:ctx.source,role:wf.role.value}});
+    window.NWSurvey&&NWSurvey.start({email:wf.email.value,role:wf.role.value,source:ctx.source,ref:REF});
   }catch(err){we.textContent=err.message}finally{b.disabled=false;setKind()}});
 document.getElementById('wlCopy').onclick=e=>{navigator.clipboard?.writeText(document.getElementById('wlRef').value);e.target.textContent='Copied ✓'};
 
@@ -153,3 +154,6 @@ addEventListener('scroll',()=>{if(vis&&!tick){tick=true;requestAnimationFrame(up
 const set=()=>b.classList.toggle('show',past&&!atEnd);
 if(hero)new IntersectionObserver(([e])=>{past=!e.isIntersecting;set()},{rootMargin:'-60% 0px 0px 0px'}).observe(hero);else{past=true;set()}
 if(end)new IntersectionObserver(([e])=>{atEnd=e.isIntersecting;set()}).observe(end);})();
+
+// step-2 survey
+{const sc=document.createElement('script');sc.src='assets/survey.js?v=1';sc.defer=true;document.head.appendChild(sc)}

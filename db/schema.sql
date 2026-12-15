@@ -34,3 +34,27 @@ create table if not exists nw_transactions (
   unique (account_id, fingerprint)
 );
 create index if not exists nw_tx_acct_date on nw_transactions(account_id, posted_on desc);
+
+-- Waitlist + step-2 survey
+create table if not exists nw_waitlist (
+  email        text primary key,
+  name         text,
+  segment      text not null,
+  platform     text,
+  source       text,
+  referral_code text,
+  referred_by  text,
+  utm          jsonb,
+  created_at   timestamptz not null default now()
+);
+create table if not exists nw_survey (
+  email        text primary key,
+  segment      text not null,
+  currency     char(3) not null default 'USD',
+  answers      jsonb not null,
+  complete     boolean not null default false,
+  seconds      int,
+  source       text,
+  updated_at   timestamptz not null default now(),
+  created_at   timestamptz not null default now()
+);

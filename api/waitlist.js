@@ -5,7 +5,7 @@
 //   3. Fallback  -> logged to Vercel runtime logs only
 const crypto = require('crypto');
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const ROLES = ['individual', 'couple', 'advisor', 'employer', 'investor'];
+const ROLES = ['individual', 'couple', 'business', 'realestate', 'wealth', 'advisor', 'employer', 'investor'];
 const PLATFORMS = ['web', 'ios', 'android'];
 const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
@@ -47,6 +47,18 @@ module.exports = async (req, res) => {
     } else if (WAITLIST_WEBHOOK_URL) {
       const r = await fetch(WAITLIST_WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(row) });
       if (!r.ok) throw new Error(`Webhook ${r.status}`);
+    }
+    if (process.env.DATABASE_URL || process.env.POSTGRES_URL) {
+      try {
+        const { sql, migrate } = require('./_lib/db');
+        await migrate();
+        await sql().query(
+          `insert into nw_waitlist(email, name, segment, platform, source, referral_code, referred_by, utm)
+           values ($1,$2,$3,$4,$5,$6,$7,$8) on conflict (email) do update set
+             segment = excluded.segment, name = coalesce(excluded.name, nw_waitlist.name)`,
+          [row.email, row.name, row.role, row.platform, row.source, row.referral_code, row.referred_by,
+           JSON.stringify(b.utm && typeof b.utm === 'object' ? b.utm : {})]);
+      } catch (e) { console.error('WAITLIST_DB', e.message); }
     }
     console.log('WAITLIST_SIGNUP', JSON.stringify(row));
     return res.status(200).json({ ok: true, code });
