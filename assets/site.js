@@ -58,7 +58,7 @@ addEventListener('scroll',()=>{const y=scrollY;if(y>innerHeight)return;
 hero.addEventListener('pointermove',e=>{const x=(e.clientX/innerWidth-.5),y=(e.clientY/innerHeight-.5);
   glow.style.translate=`${x*60}px ${y*40}px`});
 // hero v2: rotating example questions in the ask bar
-const qi=hero.querySelector('.ask input'),qs=['Where am I overspending this month?','Can I afford a $600k home?','How much should I save for retirement?','Am I on track to retire at 60?'];let qn=0;
+const qi=hero.querySelector('.ask input'),qs=['Which Tier A SME notes target 13% p.a.?','What if I invest AED 2,000 a month?','Which deals are Sharia-compliant?','How is my money protected in escrow?'];let qn=0;
 setInterval(()=>{if(document.activeElement===qi)return;qi.style.opacity=0;setTimeout(()=>{qi.placeholder=qs[++qn%qs.length];qi.style.opacity=1},300)},3200);}
 
 // ===== WAITLIST =====
@@ -66,7 +66,7 @@ const wl=document.getElementById('wl'),wf=document.getElementById('wlForm'),wd=d
 const qp=new URLSearchParams(location.search);const REF=qp.get('ref')||'';const UTM=Object.fromEntries([...qp].filter(([k])=>k.startsWith('utm_')));
 let ctx={source:'unknown',question:''};
 function openWL(source,role,email,question){ctx={source,question:question||''};wf.hidden=false;wd.hidden=true;document.querySelector('.sv-cta')?.remove();const sv=document.getElementById('svBox');if(sv)sv.hidden=true;we.textContent='';
-  wf.role.value=role||'individual';if(email)wf.email.value=email;setKind();wl.classList.add('open');document.body.classList.add('wl-open');setTimeout(()=>wf.email.focus(),200)}
+  wf.role.value=role||'retail';if(email)wf.email.value=email;setKind();wl.classList.add('open');document.body.classList.add('wl-open');setTimeout(()=>wf.email.focus(),200)}
 function closeWL(){wl.classList.remove('open');document.body.classList.remove('wl-open')}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-waitlist]');if(t){e.preventDefault();openWL(t.dataset.waitlist,t.dataset.role);if(t.dataset.platform)wf.platform.value=t.dataset.platform}
   if(e.target===wl||e.target.closest('[data-close]'))closeWL()});
@@ -75,8 +75,11 @@ document.getElementById('heroAsk')?.addEventListener('submit',e=>{e.preventDefau
 document.querySelectorAll('.inline-wl').forEach(f=>f.addEventListener('submit',e=>{e.preventDefault();openWL(f.dataset.source,null,f.email.value)}));
 // Wix Forms backend (Waitlist form). Falls back to /api/waitlist (Vercel) if Wix is unreachable.
 const WIX={clientId:'93d68ff8-1a94-4b42-a760-c0ea27b7bac5',forms:{waitlist:'1d9929b8-d1e7-48e4-9672-7997bfec89ca',investor:'0c6e759b-583e-4251-9593-95576abc4666',employer:'f48bc911-d749-42e2-92d4-1ff892dbb100'}};
-const KIND={investor:{t:'<em>Investor</em> inquiry',sub:"Tell us about you and we'll send the deck and set up a founder call.",btn:'Request the deck',sl:'Check size',opts:['Under $50k','$50k-$250k','$250k-$1M','$1M+','Fund / institutional']},
-employer:{t:'<em>Book</em> a demo',sub:'Tell us about your team and we\'ll set up a pilot walkthrough.',btn:'Book a demo',sl:'Team size',opts:['1-50','51-200','201-1000','1000+']}};
+const KIND={investor:{t:'<em>Backer</em> inquiry',sub:"Interested in investing in Own Your Net Worth itself? Tell us about you and we'll send the deck.",btn:'Request the deck',sl:'Ticket size',opts:['Under AED 200K','AED 200K–1M','AED 1M–4M','AED 4M+','Fund / institutional']},
+professional:{t:'<em>Professional</em> investor',sub:'Tell us your ticket size and we\'ll share the credit policy and first deal pipeline.',btn:'Request access',sl:'Planned allocation',opts:['AED 50K–250K','AED 250K–1M','AED 1M–5M','AED 5M+']},
+institutional:{t:'<em>Institutional</em> lending',sub:'Family offices and institutions: tell us about your mandate and we\'ll set up a forward-flow call.',btn:'Book a call',sl:'Mandate size',opts:['AED 1M–5M','AED 5M–25M','AED 25M–100M','AED 100M+']},
+sme:{t:'<em>Raise</em> SME capital',sub:'Mainland or Free Zone, 12+ months trading. Tell us what you need and we\'ll aim for a 48-hour credit decision at launch.',btn:'Apply for early access',sl:'Facility needed',opts:['AED 100K–250K','AED 250K–500K','AED 500K–1M','AED 1M–2M']},
+partner:{t:'<em>Partner</em> with us',sub:'Banks, accelerators, accountants and Free Zones: tell us how you\'d like to work together.',btn:'Get in touch',sl:'Partner type',opts:['Bank / lender','Free Zone / accelerator','Accountant / advisor','Technology / data','Other']}};
 function setKind(){const r=wf.role.value,k=KIND[r];const ex=document.getElementById('wlExtra');ex.hidden=!k;
  document.getElementById('wlPlat').closest('form').querySelector('label[for=wlPlat]').hidden=!!k;document.getElementById('wlPlat').hidden=!!k;
  document.getElementById('wlTitle').innerHTML=k?k.t:'<em>Request</em> access';wf.querySelector('p.muted').textContent=k?k.sub:'Takes 10 seconds. Next, an optional 2-minute survey moves you up 100 spots and locks founding-member pricing.';
@@ -89,7 +92,7 @@ async function submitWix(d){
   const u0=Object.entries(d.utm||{}).map(([k,v])=>k+'='+v).join('&').slice(0,200);
   if(d.role==='investor'||d.role==='employer'){const s={email:d.email,source:d.source||'unknown'};if(d.name)s.first_name=d.name;if(d.org)s.company=d.org;if(d.size)s[d.role==='investor'?'check_size':'team_size']=d.size;if(d.message)s.message=d.message.slice(0,1000);if(u0)s.utm=u0;
    const r=await fetch('https://www.wixapis.com/form-submission-service/v4/submissions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:await wixToken()},body:JSON.stringify({submission:{formId:WIX.forms[d.role],submissions:s}})});if(!r.ok)throw new Error('wix '+r.status);return}
-  const WR={business:'individual',realestate:'individual',wealth:'individual'};const s={email:d.email,role:WR[d.role]||d.role,platform:d.platform,source:d.source||'unknown'};
+  const s={email:d.email,role:'individual',platform:d.platform||'web',source:d.source||'unknown'};const tag='['+d.role+(d.org?' · '+d.org:'')+(d.size?' · '+d.size:'')+'] ';d.question=tag+(d.question||d.message||'');
   if(d.name)s.first_name=d.name;if(d.question)s.question=d.question.slice(0,500);if(d.ref)s.referred_by=d.ref;
   const u=Object.entries(d.utm||{}).map(([k,v])=>k+'='+v).join('&');if(u)s.utm=u.slice(0,200);
   const r=await fetch('https://www.wixapis.com/form-submission-service/v4/submissions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:await wixToken()},body:JSON.stringify({submission:{formId:WIX.forms.waitlist,submissions:s}})});
@@ -117,10 +120,6 @@ document.querySelectorAll('.dots button').forEach(b=>b.onclick=()=>{const c=b.cl
 document.querySelectorAll('.faq2').forEach(l=>l.addEventListener('toggle',e=>{if(e.target.open)l.querySelectorAll('details[open]').forEach(d=>d!==e.target&&(d.open=false))},true));
 // mark current nav link
 document.querySelectorAll('#links a').forEach(a=>{if(a.getAttribute('href')===(location.pathname.split('/').pop()||'index.html').replace(/^([^.]+)$/,'$1.html'))a.classList.add('cur')});
-
-// employers: typed AI reply when visible
-(()=>{const el=document.getElementById('empReply');if(!el)return;const t="Likely yes. At your current savings rate you'd reach about 92% of your target by 60. Raising contributions by 3% closes the gap without changing your spending.";
-new IntersectionObserver((e,o)=>{if(!e[0].isIntersecting)return;o.disconnect();let i=0;(function f(){el.textContent=t.slice(0,i+=2);if(i<t.length)setTimeout(f,22)})()},{threshold:.4}).observe(el)})();
 
 // fan v2: settle flag after entrance, scroll-linked spread only while visible (rAF-throttled)
 (()=>{const fan=document.querySelector('.fan');if(!fan)return;const stage=fan.closest('.stage');
@@ -156,4 +155,4 @@ if(hero)new IntersectionObserver(([e])=>{past=!e.isIntersecting;set()},{rootMarg
 if(end)new IntersectionObserver(([e])=>{atEnd=e.isIntersecting;set()}).observe(end);})();
 
 // step-2 survey
-{const sc=document.createElement('script');sc.src='assets/survey.js?v=2';sc.defer=true;document.head.appendChild(sc)}
+{const sc=document.createElement('script');sc.src='assets/survey.js?v=3';sc.defer=true;document.head.appendChild(sc)}
