@@ -1,62 +1,61 @@
-/* Net Worth — step-2 "shape the product" survey.
+/* Own Your Net Worth — step-2 "shape the product" survey.
    Runs after a successful waitlist join. One question per screen, branches by segment,
-   prices shown in USD or AED. Answers save to the Wix CMS collection WaitlistSurvey; a copy stays in localStorage.
+   amounts in AED. Answers save to the Wix CMS collection WaitlistSurvey; a copy stays in localStorage.
    Investor-question map: see docs/WAITLIST_SURVEY.md */
 (function(){
-const AED=3.6725;
 const SEG={
- individual:'An individual',couple:'A couple / household',business:'A business owner',realestate:'A real estate investor',
- wealth:'High net worth / family office',advisor:'A financial advisor',employer:'An employer / HR team'};
+ retail:'UAE Retail Investor',professional:'Professional / Accredited Investor',institutional:'Family Office / Institutional Lender',
+ sme:'UAE SME Seeking Financing',partner:'Strategic / Banking Partner'};
+const INV=['retail','professional','institutional'];
 const one=(id,q,opts,extra={})=>({id,type:'one',q,opts,...extra});
 const many=(id,q,opts,extra={})=>({id,type:'many',q,opts,...extra});
 
-/* Common questions (asked of every segment). `when` limits a question to segments. */
+/* Common questions (asked of every segment). `when` limits a question to segments. All amounts in AED. */
 const Q=[
- one('region','Where are you based?',['United States','United Arab Emirates','UK / Europe','Other Gulf (KSA, Qatar, Bahrain, Kuwait, Oman)','Somewhere else']),
- many('today','How do you keep track of your whole financial picture today?',['Spreadsheet','Each bank or broker app separately','A budgeting app (Monarch, Copilot, YNAB…)','Accounting software (QuickBooks, Xero, Zoho…)','My accountant or advisor','Property management software','I don\'t, really']),
- one('pain','What\'s the most frustrating part of that?',['Accounts are spread across too many places','I can\'t see my true net worth in one number','Mixing personal and business money','Tracking property values, rent and mortgages','Different currencies and countries','Planning ahead (retirement, buying, taxes)','Sharing the picture with a partner, advisor or team']),
- one('freq','How often does that cost you time, money or sleep?',['Every week','Every month','A few times a year','Rarely']),
- many('why_now','What changed in the last 12 months that made you look for something better?',['Started or grew a business','Bought or sold property','Moved country or now earn in two currencies','Got married, had a child or combined finances','A big raise, bonus, exit or inheritance','My current app shut down or got worse (e.g. Mint)','Preparing for taxes or an audit','Nothing specific, it has always bugged me']),
+ one('region','Where are you based?',['Dubai','Abu Dhabi','Sharjah / Northern Emirates','Other GCC (KSA, Qatar, Bahrain, Kuwait, Oman)','Outside the GCC']),
+ one('residency','What is your residency status?',['UAE national','UAE resident expat','GCC national','Non-resident'],{when:INV}),
 
- /* segment branches */
- one('ind_accounts','How many financial accounts do you have in total (banks, cards, brokers, crypto, loans)?',['1–3','4–7','8–15','16+'],{when:['individual','couple']}),
- one('cpl_split','How do you and your partner handle money?',['Fully joint','Mostly joint, some separate','Mostly separate, shared bills','Fully separate'],{when:['couple']}),
- many('biz_banks','Which banks does your business use?',['Mashreq NEO BIZ','Emirates NBD','Wio Business','ADCB / FAB','A US bank (Chase, Mercury, Brex…)','A UK/EU bank or fintech (Revolut, Wise…)','Other'],{when:['business']}),
- one('biz_entities','How many companies or entities do you own?',['1','2–3','4–10','10+'],{when:['business','wealth']}),
- one('biz_mix','How separate are your personal and business finances?',['Completely separate','Mostly separate','Pretty mixed','One big pile'],{when:['business']}),
- one('re_count','How many properties do you own or manage?',['1 (my home)','2–4','5–20','21–100','100+'],{when:['realestate']}),
- many('re_where','Where are they?',['United States','UAE (Dubai, Abu Dhabi…)','UK / Europe','Elsewhere'],{when:['realestate']}),
- many('re_need','What do you need to track for each property?',['Current value','Mortgage and equity','Rent roll and leases','Expenses and maintenance','Cash flow and yield (cap rate, ROI)','Off-plan payment schedules','Documents and renewals'],{when:['realestate']}),
- one('hnw_band','Roughly what is your household net worth?',['Under $1M','$1M–$5M','$5M–$30M','$30M–$100M','$100M+'],{when:['wealth']}),
- many('hnw_assets','Which asset types do you hold?',['Public stocks and funds','Private equity / VC','Real estate','Private credit or hedge funds','Crypto','Art, watches, collectibles','Operating businesses'],{when:['wealth']}),
- one('adv_clients','How many client households do you serve?',['1–20','21–100','101–500','500+'],{when:['advisor']}),
- many('adv_tools','What do you use today for client reporting?',['Spreadsheets','Addepar / Orion / Black Diamond','eMoney / RightCapital','Custodian portals','Nothing dedicated'],{when:['advisor']}),
- one('emp_goal','What would a financial wellness benefit fix for your team?',['Retention','Financial stress / productivity','Equity and compensation understanding','Retirement readiness','Relocation / expat money questions'],{when:['employer']}),
+ /* investor branch */
+ many('inv_today','Where does your savings or fixed-income money sit today?',['UAE bank current or savings account','Fixed deposits','Sukuk or bonds','Real estate','Gold','Another crowdfunding platform','Not invested yet'],{when:INV}),
+ one('inv_ticket','How much would you allocate to SME notes in year one?',['AED 1,000–10,000','AED 10,000–50,000','AED 50,000–250,000','AED 250,000–1M','AED 1M+'],{when:INV}),
+ one('inv_yield','What target net yield would make you move money?',['8–10% p.a.','10–12% p.a.','12–14% p.a.','14–16% p.a.','16%+ p.a.'],{when:INV}),
+ one('inv_sharia','How important are Sharia-compliant structures?',['Essential, I only invest Sharia-compliant','Preferred','Doesn\'t matter to me']),
+ one('inv_term','Which term length suits you best?',['Under 3 months (invoices)','3–6 months','6–12 months','12–24 months'],{when:INV}),
+ one('inv_auto','Would you use Auto-Invest to spread money across deals automatically?',['Yes, from day one','Maybe, after a few manual deals','No, I want to pick every deal'],{when:INV}),
+ many('inv_worry','What would stop you investing?',['Risk of SME default','Not being able to exit early','Not yet licensed','Not enough deal information','Fees','Nothing, I\'m ready'],{when:INV}),
 
- /* priorities, money, demand */
+ /* SME branch */
+ one('sme_zone','Where is your company licensed?',['Dubai Mainland','Abu Dhabi Mainland','DIFC / ADGM','Free Zone (DMCC, JAFZA, IFZA, Meydan…)','Other Emirate'],{when:['sme']}),
+ one('sme_age','How long has the company been trading?',['Under 12 months','1–2 years','3–5 years','5+ years'],{when:['sme']}),
+ one('sme_rev','Annual revenue?',['Under AED 1M','AED 1M–5M','AED 5M–20M','AED 20M–50M','AED 50M+'],{when:['sme']}),
+ many('sme_use','What would you use the financing for?',['Working capital','Invoice financing / receivables','Bridge loan','Inventory or stock','Equipment','Expansion'],{when:['sme']}),
+ one('sme_amt','How much do you need?',['AED 100K–250K','AED 250K–500K','AED 500K–1M','AED 1M–2M'],{when:['sme']}),
+ many('sme_docs','Which documents can you share?',['Audited financials','FTA VAT returns','24 months of bank statements','Trade licence and MOA','Security cheques / guarantees'],{when:['sme']}),
+ one('sme_bank','Has a bank turned you down or been too slow in the last 12 months?',['Yes, declined','Yes, too slow','No, but terms were poor','No'],{when:['sme']}),
+
+ /* partner branch */
+ one('ptn_type','What kind of organisation are you?',['Bank','Free Zone / accelerator','Accountant / auditor','Technology / data provider','Other'],{when:['partner']}),
+
+ /* priorities, demand */
  many('features','Pick the 3 features that matter most to you.',null,{max:3}),
- one('spend','How much do you pay for money tools or financial help today, per month?',['Nothing','Under $10','$10–$30','$30–$100','$100–$500','$500+'],{money:true}),
- one('price_yes','At what monthly price would Net Worth feel like a great deal?',['Free only','$5','$10','$20','$50','$100','$250+'],{money:true}),
- one('price_no','And at what monthly price would it be too expensive to consider?',['$5','$10','$20','$50','$100','$250','$500+'],{money:true}),
- one('disappoint','If Net Worth never launched, how would you feel?',['Very disappointed','Somewhat disappointed','Not disappointed']),
- many('commit','Would you do any of these to get in early?',['Join a 15-minute call with the founders','Pay a founding-member price to skip the line','Test early features and give feedback','Introduce us to someone who needs this','None for now']),
- one('heard','How did you hear about Net Worth?',['Friend or colleague','Instagram / TikTok','LinkedIn','X / Twitter','Search','Podcast, newsletter or article','Other']),
- {id:'must',type:'text',q:'Optional: what would make Net Worth a must-have for you?'}
+ one('disappoint','If Own Your Net Worth never launched, how would you feel?',['Very disappointed','Somewhat disappointed','Not disappointed']),
+ many('commit','Would you do any of these to get in early?',['Join a 15-minute call with the founders','Commit to the first deal at launch','Test early features and give feedback','Introduce us to an SME or investor','None for now']),
+ one('heard','How did you hear about us?',['Friend or colleague','Instagram / TikTok','LinkedIn','X / Twitter','Search','Podcast, newsletter or article','Other']),
+ {id:'must',type:'text',q:'Optional: what would make Own Your Net Worth a must-have for you?'}
 ];
 const FEAT={
- base:['One net worth number across everything','Automatic bank and card sync','Spending and budgets','Investments and performance','AI advisor that knows my numbers','Forecasts and retirement planning','Multi-currency (USD, AED…)','Tax prep and reports','Estate planning and wills','Shared access (partner, advisor, accountant)'],
- business:['Business + personal in one view','UAE business bank connections (NEO BIZ, Wio…)','Statement upload for any bank','Cash flow by entity'],
- realestate:['Property values, equity and LTV','Rent roll, leases and tenants','Property cash flow and yield','Off-plan payment tracking'],
- wealth:['Entities, trusts and ownership map','Private equity commitments and capital calls','Consolidated family reporting'],
- advisor:['Client dashboards and reports','White-label client portal'],
- employer:['Employee financial wellness hub','Equity and compensation education']};
+ base:['Sign-up with UAE Pass / Emirates ID','Segregated escrow for my money','Clear Tier A/B/C credit ratings','Plain-English credit analysis','Sharia-compliant deal filter','Mobile app'],
+ retail:['AED 1,000 minimum','Auto-Invest','Monthly payout calendar','Secondary market to exit early'],
+ professional:['Larger tickets per deal','Detailed credit memos and DSCR data','Auto-Invest rules by tier and sector'],
+ institutional:['Forward-flow and whole-loan purchases','Portfolio-level reporting and API','Custom credit criteria'],
+ sme:['48-hour credit decision','No equity dilution','Flexible 3–24 month terms','Transparent origination fees','Repeat funding for good payers'],
+ partner:['Referral and co-lending programme','White-label deal flow','Data and reporting access']};
 function featuresFor(seg){return [...(FEAT[seg]||[]),...FEAT.base]}
 
 let S=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const cur=()=>S.a.region==='United Arab Emirates'||/Gulf/.test(S.a.region||'')?'AED':'USD';
-function money(label){if(cur()==='USD')return label;return label.replace(/\$([\d,]+)(?:–\$?([\d,]+))?/g,(m,a,b)=>{const f=n=>'AED '+nice(+n.replace(/,/g,'')*AED);return b?f(a)+'–'+f(b).slice(4):f(a)})}
+const cur=()=>'AED';
 const NICE=[10,15,20,25,35,50,75,100,150,200,250,350,500,750,1000,1500,2000,2500,3500,5000];
 const nice=x=>NICE.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a).toLocaleString('en-US');
 const list=()=>Q.filter(q=>!q.when||q.when.includes(S.seg));
@@ -64,8 +63,8 @@ function persist(){try{localStorage.setItem('nw-survey',JSON.stringify(S))}catch
 
 function start(ctx){if(!ctx||!ctx.email||ctx.role==='investor')return;
  const box=$('#wlDone');if(!box||box.querySelector('.sv-cta'))return;
- S={email:ctx.email,seg:SEG[ctx.role]?ctx.role:'individual',source:ctx.source||'',ref:ctx.ref||'',a:{},i:0,t0:Date.now()};
- box.insertAdjacentHTML('beforeend',`<div class="sv-cta"><b>Move up 100 spots and lock founding-member pricing</b><span>Answer 2 minutes of questions that decide what we build first.</span><button class="btn btn-light" type="button" data-sv-go>Shape Net Worth →</button></div>`);
+ S={email:ctx.email,seg:SEG[ctx.role]?ctx.role:'retail',source:ctx.source||'',ref:ctx.ref||'',a:{},i:0,t0:Date.now()};
+ box.insertAdjacentHTML('beforeend',`<div class="sv-cta"><b>Move up 100 spots and lock founding-member pricing</b><span>Answer 2 minutes of questions that decide what we build first.</span><button class="btn btn-light" type="button" data-sv-go>Shape the platform →</button></div>`);
  box.querySelector('[data-sv-go]').onclick=()=>{box.hidden=true;open()}}
 
 function open(){let el=$('#svBox');if(!el){el=document.createElement('div');el.id='svBox';el.className='sv';$('#wl .wl-box').appendChild(el)}el.hidden=false;draw()}
@@ -76,7 +75,7 @@ function draw(){const L=list(),q=L[S.i],el=$('#svBox');if(!q)return finish();
  <div class="sv-bar"><i style="width:${pct}%"></i></div>
  <h3 class="sv-q" tabindex="-1">${esc(q.q)}</h3>${q.max?`<p class="sv-hint">Choose up to ${q.max}.</p>`:multi?'<p class="sv-hint">Choose all that apply.</p>':''}
  ${q.type==='text'?`<textarea class="sv-text" maxlength="600" rows="4" aria-label="${esc(q.q)}">${esc(val||'')}</textarea>`:
- `<div class="sv-opts" role="${multi?'group':'radiogroup'}" aria-label="${esc(q.q)}">${opts.map(o=>{const on=multi?(val||[]).includes(o):val===o;return `<button type="button" class="sv-o${on?' on':''}" role="${multi?'checkbox':'radio'}" aria-checked="${on}" data-v="${esc(o)}">${esc(q.money?money(o):o)}</button>`}).join('')}</div>`}
+ `<div class="sv-opts" role="${multi?'group':'radiogroup'}" aria-label="${esc(q.q)}">${opts.map(o=>{const on=multi?(val||[]).includes(o):val===o;return `<button type="button" class="sv-o${on?' on':''}" role="${multi?'checkbox':'radio'}" aria-checked="${on}" data-v="${esc(o)}">${esc(o)}</button>`}).join('')}</div>`}
  <div class="sv-nav">${S.i?'<button type="button" class="btn sv-back" data-sv-back>Back</button>':'<span></span>'}${multi||q.type==='text'?`<button type="button" class="btn btn-light" data-sv-next>${S.i===L.length-1?'Finish':'Next'}</button>`:''}</div>`;
  el.querySelector('.sv-q').focus({preventScroll:true});
  el.querySelectorAll('.sv-o').forEach(b=>b.onclick=()=>{const v=b.dataset.v;
